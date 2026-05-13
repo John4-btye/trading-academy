@@ -21,19 +21,26 @@ export async function POST(request: Request) {
   const limit = tierConfig[profile.tier].aiDailyLimit;
 
   if (profile.aiMessagesToday >= limit) {
-    return NextResponse.json({ message: "You have reached today’s tutor limit. Upgrade or come back tomorrow to continue." }, { status: 429 });
+    return NextResponse.json(
+      {
+        message: "You have reached today’s tutor limit. Upgrade or come back tomorrow to continue.",
+        remaining: 0
+      },
+      { status: 429 }
+    );
   }
 
   if (isLikelyPersonalizedAdvice(latest)) {
     await recordAiUsage(user?.uid);
-    return NextResponse.json({ message: guardrailResponse() });
+    return NextResponse.json({ message: guardrailResponse(), remaining: Math.max(limit - profile.aiMessagesToday - 1, 0) });
   }
 
   if (!process.env.OPENAI_API_KEY) {
     await recordAiUsage(user?.uid);
     return NextResponse.json({
       message:
-        "The AI provider is not configured locally yet. Educational framing: define the concept, list the risks, identify the public data source, and separate evidence from opinion before making any trading decision."
+        "The AI provider is not configured locally yet. Educational framing: define the concept, list the risks, identify the public data source, and separate evidence from opinion before making any trading decision.",
+      remaining: Math.max(limit - profile.aiMessagesToday - 1, 0)
     });
   }
 
@@ -50,7 +57,8 @@ export async function POST(request: Request) {
   await recordAiUsage(user?.uid);
 
   return NextResponse.json({
-    message: completion.choices[0]?.message?.content || "I could not produce an answer right now."
+    message: completion.choices[0]?.message?.content || "I could not produce an answer right now.",
+    remaining: Math.max(limit - profile.aiMessagesToday - 1, 0)
   });
 }
 

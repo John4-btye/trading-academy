@@ -19,6 +19,8 @@ export function LessonClient({
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [score, setScore] = useState<number | null>(null);
   const [complete, setComplete] = useState(alreadyComplete);
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
 
   const allAnswered = lesson.quiz.every((question) => answers[question.id] !== undefined);
   const correct = useMemo(
@@ -33,14 +35,29 @@ export function LessonClient({
 
     const nextScore = Math.round((correct / lesson.quiz.length) * 100);
     setScore(nextScore);
+    setSaving(true);
+    setSaveMessage("");
 
-    if (nextScore >= 70) {
-      setComplete(true);
-      await fetch("/api/progress", {
+    try {
+      const response = await fetch("/api/progress", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ lessonId: lesson.id, score: nextScore })
-      }).catch(() => null);
+      });
+
+      if (!response.ok) {
+        throw new Error("Progress could not be saved.");
+      }
+
+      setSaveMessage(nextScore >= 70 ? "Progress saved." : "Attempt saved. Score 70% or higher to complete this lesson.");
+    } catch {
+      setSaveMessage("Your score is shown here, but progress could not be saved right now.");
+    } finally {
+      setSaving(false);
+    }
+
+    if (nextScore >= 70) {
+      setComplete(true);
     }
   }
 
@@ -119,10 +136,10 @@ export function LessonClient({
           </div>
           <button
             onClick={submitQuiz}
-            disabled={!allAnswered}
+            disabled={!allAnswered || saving}
             className="mt-5 rounded-md bg-[#17624f] px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:bg-[#aeb8b2]"
           >
-            Submit quiz
+            {saving ? "Saving..." : "Submit quiz"}
           </button>
           {score !== null && (
             <p className="mt-4 inline-flex items-center gap-2 rounded-md bg-[#eef4ef] px-3 py-2 font-semibold text-[#17624f]">
@@ -130,6 +147,7 @@ export function LessonClient({
               Score: {score}%
             </p>
           )}
+          {saveMessage && <p className="mt-3 text-sm text-[#68746f]">{saveMessage}</p>}
         </section>
       </div>
       <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">

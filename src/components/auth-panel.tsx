@@ -1,15 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
 import { getFirebaseAuth, isFirebaseClientConfigured } from "@/lib/firebase/client";
 
 export function AuthPanel() {
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const configured = isFirebaseClientConfigured();
+  const nextPath = searchParams.get("next") === "pricing" ? "/pricing" : "/dashboard";
 
   async function signIn(mode: "sign-in" | "sign-up") {
     const auth = getFirebaseAuth();
@@ -23,6 +26,14 @@ export function AuthPanel() {
     setMessage("");
 
     try {
+      if (!email || !password) {
+        throw new Error("Enter an email and password.");
+      }
+
+      if (password.length < 6) {
+        throw new Error("Password must be at least 6 characters.");
+      }
+
       const credential =
         mode === "sign-up"
           ? await createUserWithEmailAndPassword(auth, email, password)
@@ -38,7 +49,7 @@ export function AuthPanel() {
         throw new Error("Could not create app session.");
       }
 
-      window.location.href = "/dashboard";
+      window.location.href = nextPath;
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Authentication failed.");
     } finally {

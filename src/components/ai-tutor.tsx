@@ -17,7 +17,9 @@ export function AiTutor({ dailyLimit, used }: { dailyLimit: number; used: number
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const remaining = Math.max(dailyLimit - used - messages.filter((message) => message.role === "user").length, 0);
+  const [serverRemaining, setServerRemaining] = useState<number | null>(null);
+  const optimisticRemaining = Math.max(dailyLimit - used - messages.filter((message) => message.role === "user").length, 0);
+  const remaining = serverRemaining ?? optimisticRemaining;
   const disabled = loading || remaining <= 0;
 
   const status = useMemo(() => `${remaining} tutor messages remaining today`, [remaining]);
@@ -41,6 +43,11 @@ export function AiTutor({ dailyLimit, used }: { dailyLimit: number; used: number
         body: JSON.stringify({ messages: nextMessages })
       });
       const json = await response.json();
+
+      if (typeof json.remaining === "number") {
+        setServerRemaining(json.remaining);
+      }
+
       setMessages([...nextMessages, { role: "assistant", content: json.message || "I could not answer that right now." }]);
     } catch {
       setMessages([

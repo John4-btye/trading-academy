@@ -46,7 +46,7 @@ export function AppShell({
             <span className="hidden rounded-md border border-[#dfe4dc] bg-white px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[#17624f] sm:inline">
               {profile.tier}
             </span>
-            <Link href="/login" className="rounded-md bg-[#17211d] px-3 py-2 text-sm font-semibold text-white">
+            <Link href={profile.id === "demo" ? "/login" : "/account"} className="rounded-md bg-[#17211d] px-3 py-2 text-sm font-semibold text-white">
               {profile.id === "demo" ? "Sign in" : "Account"}
             </Link>
           </div>

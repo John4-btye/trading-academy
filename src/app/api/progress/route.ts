@@ -26,11 +26,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, demo: true });
   }
 
-  await db.collection("lessonProgress").doc(`${user.uid}_${lessonId}`).set({
+  const progressRef = db.collection("lessonProgress").doc(`${user.uid}_${lessonId}`);
+  const existingProgress = await progressRef.get();
+  const existingCompletedAt = existingProgress.data()?.completedAt || null;
+
+  await progressRef.set({
     userId: user.uid,
     lessonId,
     score,
-    completedAt: score >= 70 ? FieldValue.serverTimestamp() : null,
+    completedAt: score >= 70 ? FieldValue.serverTimestamp() : existingCompletedAt,
     updatedAt: FieldValue.serverTimestamp()
   }, { merge: true });
 
